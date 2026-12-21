@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobFinder</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+header {
+    background: #172554;
+    color: white;
+    padding: 25px;
+    text-align: center;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+.panel {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 12px #00000010;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+button {
+    padding: 11px 17px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    margin: 4px;
+}
+
+.primary {
+    background: #2563eb;
+    color: white;
+}
+
+.edit {
+    background: #f59e0b;
+    color: white;
+}
+
+.delete {
+    background: #dc2626;
+    color: white;
+}
+
+.cancel {
+    background: #64748b;
+    color: white;
+}
+
+.job {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    border-left: 5px solid #2563eb;
+    box-shadow: 0 2px 8px #00000010;
+}
+
+.job h3 {
+    margin-top: 0;
+    color: #1d4ed8;
+}
+
+.job p {
+    margin: 7px 0;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+#message {
+    margin-top: 10px;
+    font-weight: bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>JobFinder</h1>
+    <p>Arzuladığın işi bizimlə tap!</p>
+</header>
+
+<div class="container">
+
+    <div class="panel">
+        <h2 id="formTitle">Yeni vakansiya əlavə et</h2>
+
+        <form id="jobForm">
+            <input type="text" id="title" placeholder="Vəzifənin adı" required>
+
+            <input type="text" id="company" placeholder="Şirkətin adı" required>
+
+            <input type="text" id="location" placeholder="Şəhər" required>
+
+            <input type="number" id="salary" placeholder="Maaş (AZN)" required>
+
+            <select id="type" required>
+                <option value="">İş növünü seç</option>
+                <option value="Full-time">Full-time</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Remote">Remote</option>
+            </select>
+
+            <button type="submit" class="primary" id="saveButton">
+                Vakansiya əlavə et
+            </button>
+
+            <button type="button" class="cancel" id="cancelButton"
+                onclick="cancelEdit()" style="display:none;">
+                Ləğv et
+            </button>
+        </form>
+
+        <p id="message"></p>
+    </div>
+
+    <div class="panel">
+        <h2>Vakansiyaları axtar</h2>
+
+        <input type="text" id="search"
+            placeholder="Vəzifə və ya şirkət axtar...">
+
+        <div class="filters">
+            <select id="cityFilter">
+                <option value="">Bütün şəhərlər</option>
+                <option value="Baku">Baku</option>
+                <option value="Bakı">Bakı</option>
+                <option value="Gəncə">Gəncə</option>
+                <option value="Sumqayıt">Sumqayıt</option>
+            </select>
+
+            <select id="typeFilter">
+                <option value="">Bütün iş növləri</option>
+                <option value="Full-time">Full-time</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Remote">Remote</option>
+            </select>
+
+            <input type="number" id="minSalary"
+                placeholder="Minimum maaş">
+        </div>
+    </div>
+
+    <h2>Aktiv vakansiyalar</h2>
+
+    <div id="jobs">
+        Vakansiyalar yüklənir...
+    </div>
+
+</div>
+
+<script>
+
+const API = "http://192.168.56.101:3000/api/jobs";
+
+let jobs = [];
+let editingId = null;
+
+async function loadJobs() {
+    try {
+        const response = await fetch(API);
+
+        if (!response.ok) {
+            throw new Error("Server xətası");
+        }
+
+        jobs = await response.json();
+        displayJobs();
+
+    } catch (error) {
+        document.getElementById("jobs").innerHTML =
+            "Serverə qoşulmaq mümkün olmadı. Backend işləyirmi?";
+    }
+}
+
+function displayJobs() {
+    const container = document.getElementById("jobs");
+
+    const search = document.getElementById("search")
+        .value.toLowerCase();
+
+    const city = document.getElementById("cityFilter")
+        .value.toLowerCase();
+
+    const type = document.getElementById("typeFilter").value;
+
+    const minSalary = Number(
+        document.getElementById("minSalary").value
+    ) || 0;
+
+    const filtered = jobs.filter(job => {
+        return (
+            (job.title || "").toLowerCase().includes(search) ||
+            (job.company || "").toLowerCase().includes(search)
+        ) &&
+        (city === "" ||
+            (job.location || "").toLowerCase().includes(city)) &&
+        (type === "" || job.type === type) &&
+        Number(job.salary) >= minSalary;
+    });
+
+    if (filtered.length === 0) {
+        container.innerHTML = "<p>Vakansiya tapılmadı.</p>";
+        return;
+    }
+
+    container.innerHTML = filtered.map(job => `
+        <div class="job">
+            <h3>${escapeHTML(job.title)}</h3>
+
+            <p><b>Şirkət:</b> ${escapeHTML(job.company)}</p>
+            <p><b>Şəhər:</b> ${escapeHTML(job.location)}</p>
+            <p><b>Maaş:</b> ${escapeHTML(job.salary)} AZN</p>
+            <p><b>İş növü:</b> ${escapeHTML(job.type)}</p>
+
+            <button class="edit" onclick="editJob(${job.id})">
+                Redaktə et
+            </button>
+
+            <button class="delete" onclick="deleteJob(${job.id})">
+                Sil
+            </button>
+        </div>
+    `).join("");
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+document.getElementById("jobForm").addEventListener(
+    "submit",
+    async function(event) {
+        event.preventDefault();
+
+        const job = {
+            title: document.getElementById("title").value,
+            company: document.getElementById("company").value,
+            location: document.getElementById("location").value,
+            salary: Number(document.getElementById("salary").value),
+            type: document.getElementById("type").value
+        };
+
+        try {
+            const url = editingId
+                ? `${API}/${editingId}`
+                : API;
+
+            const method = editingId ? "PUT" : "POST";
+
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(job)
+            });
+
+            if (!response.ok) {
+                throw new Error("Əməliyyat uğursuz oldu");
+            }
+
+            document.getElementById("message").textContent =
+                editingId
+                ? "Vakansiya yeniləndi!"
+                : "Vakansiya əlavə edildi!";
+
+            cancelEdit();
+            await loadJobs();
+
+        } catch (error) {
+            document.getElementById("message").textContent =
+                "Xəta baş verdi: " + error.message;
+        }
+    }
+);
+
+function editJob(id) {
+    const job = jobs.find(item => item.id === id);
+
+    if (!job) return;
+
+    editingId = id;
+
+    document.getElementById("title").value = job.title;
+    document.getElementById("company").value = job.company;
+    document.getElementById("location").value = job.location;
+    document.getElementById("salary").value = job.salary;
+    document.getElementById("type").value = job.type;
+
+    document.getElementById("formTitle").textContent =
+        "Vakansiyanı redaktə et";
+
+    document.getElementById("saveButton").textContent =
+        "Dəyişiklikləri yadda saxla";
+
+    document.getElementById("cancelButton").style.display =
+        "inline-block";
+
+    window.scrollTo(0, 0);
+}
+
+async function deleteJob(id) {
+    if (!confirm("Bu vakansiyanı silmək istəyirsən?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API}/${id}`, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) {
+            throw new Error("Silinmə uğursuz oldu");
+        }
+
+        await loadJobs();
+
+    } catch (error) {
+        alert("Xəta: " + error.message);
+    }
+}
+
+function cancelEdit() {
+    editingId = null;
+
+    document.getElementById("jobForm").reset();
+
+    document.getElementById("formTitle").textContent =
+        "Yeni vakansiya əlavə et";
+
+    document.getElementById("saveButton").textContent =
+        "Vakansiya əlavə et";
+
+    document.getElementById("cancelButton").style.display =
+        "none";
+}
+
+document.getElementById("search").addEventListener(
+    "input", displayJobs
+);
+
+document.getElementById("cityFilter").addEventListener(
+    "change", displayJobs
+);
+
+document.getElementById("typeFilter").addEventListener(
+    "change", displayJobs
+);
+
+document.getElementById("minSalary").addEventListener(
+    "input", displayJobs
+);
+
+loadJobs();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,743 @@
+cat > index.html <<'EOF'
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobFinder - İş axtarışı</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            text-align: center;
+            padding: 30px 15px;
+        }
+
+        header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 30px auto;
+            padding: 0 15px;
+        }
+
+        .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.06);
+        }
+
+        h2 {
+            color: #172554;
+            margin-bottom: 18px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        button {
+            border: none;
+            border-radius: 7px;
+            padding: 11px 17px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 4px 3px 4px 0;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .edit {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .delete {
+            background: #dc2626;
+            color: white;
+        }
+
+        .cancel {
+            background: #64748b;
+            color: white;
+        }
+
+        .job {
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            padding: 18px;
+            margin-bottom: 14px;
+        }
+
+        .job h3 {
+            color: #1d4ed8;
+            margin-bottom: 10px;
+        }
+
+        .job p {
+            margin: 6px 0;
+            color: #475569;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px;
+        }
+
+        #message, #authMessage {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+
+        .success {
+            color: #15803d;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+
+        .auth-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        #userPanel {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        #jobFormPanel {
+            display: none;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        @media (max-width: 650px) {
+            .auth-grid, .filters {
+                grid-template-columns: 1fr;
+            }
+
+            #userPanel {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>JobFinder</h1>
+    <p>Arzuladığın işi bizimlə tap!</p>
+</header>
+
+<div class="container">
+
+    <!-- Giriş və qeydiyyat -->
+    <div class="panel" id="authPanel">
+        <div class="auth-grid">
+
+            <div>
+                <h2>Hesaba daxil ol</h2>
+
+                <form id="loginForm">
+                    <input
+                        type="email"
+                        id="loginEmail"
+                        placeholder="Email ünvanı"
+                        required
+                    >
+
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        placeholder="Şifrə"
+                        required
+                    >
+
+                    <button type="submit" class="primary">
+                        Daxil ol
+                    </button>
+                </form>
+            </div>
+
+            <div>
+                <h2>Qeydiyyatdan keç</h2>
+
+                <form id="registerForm">
+                    <input
+                        type="text"
+                        id="registerUsername"
+                        placeholder="İstifadəçi adı"
+                        required
+                    >
+
+                    <input
+                        type="email"
+                        id="registerEmail"
+                        placeholder="Email ünvanı"
+                        required
+                    >
+
+                    <input
+                        type="password"
+                        id="registerPassword"
+                        placeholder="Şifrə (minimum 6 simvol)"
+                        minlength="6"
+                        required
+                    >
+
+                    <button type="submit" class="primary">
+                        Qeydiyyatdan keç
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+        <p id="authMessage"></p>
+    </div>
+
+    <!-- İstifadəçi məlumatı -->
+    <div class="panel" id="userPanel">
+        <div>
+            <strong id="welcomeUser"></strong>
+            <p>JobFinder hesabına xoş gəlmisən!</p>
+        </div>
+
+        <button class="cancel" id="logoutButton">
+            Çıxış
+        </button>
+    </div>
+
+    <!-- Vakansiya əlavə etmək -->
+    <div class="panel" id="jobFormPanel">
+        <h2 id="formTitle">Yeni vakansiya əlavə et</h2>
+
+        <form id="jobForm">
+            <input
+                type="text"
+                id="title"
+                placeholder="Vakansiyanın adı"
+                required
+            >
+
+            <input
+                type="text"
+                id="company"
+                placeholder="Şirkətin adı"
+                required
+            >
+
+            <input
+                type="text"
+                id="location"
+                placeholder="İş yeri"
+                required
+            >
+
+            <input
+                type="text"
+                id="salary"
+                placeholder="Maaş (məsələn: 800 AZN)"
+                required
+            >
+
+            <select id="type" required>
+                <option value="">İş növünü seç</option>
+                <option value="Tam iş günü">Tam iş günü</option>
+                <option value="Yarım iş günü">Yarım iş günü</option>
+                <option value="Uzaqdan">Uzaqdan</option>
+                <option value="Təcrübə proqramı">Təcrübə proqramı</option>
+            </select>
+
+            <button type="submit" class="primary" id="saveButton">
+                Vakansiyanı əlavə et
+            </button>
+
+            <button
+                type="button"
+                class="cancel"
+                id="cancelButton"
+                style="display:none;"
+            >
+                Ləğv et
+            </button>
+        </form>
+
+        <p id="message"></p>
+    </div>
+
+    <!-- Axtarış və filtrləmə -->
+    <div class="panel">
+        <h2>Vakansiyaları axtar</h2>
+
+        <div class="filters">
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Vakansiya və ya şirkət axtar..."
+            >
+
+            <select id="typeFilter">
+                <option value="">Bütün iş növləri</option>
+                <option value="Tam iş günü">Tam iş günü</option>
+                <option value="Yarım iş günü">Yarım iş günü</option>
+                <option value="Uzaqdan">Uzaqdan</option>
+                <option value="Təcrübə proqramı">Təcrübə proqramı</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Vakansiyalar -->
+    <div class="panel">
+        <h2>Mövcud vakansiyalar</h2>
+        <div id="jobs">
+            <p class="empty">Vakansiyalar yüklənir...</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const API = "http://192.168.56.101:3000/api";
+
+    let jobs = [];
+    let editingId = null;
+    let token = localStorage.getItem("jobfinder_token");
+    let currentUser = null;
+
+    const authPanel = document.getElementById("authPanel");
+    const userPanel = document.getElementById("userPanel");
+    const jobFormPanel = document.getElementById("jobFormPanel");
+    const authMessage = document.getElementById("authMessage");
+    const message = document.getElementById("message");
+
+    function showMessage(element, text, success = false) {
+        element.textContent = text;
+        element.className = success ? "success" : "error";
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+    }
+
+    function updateAuthUI() {
+        const loggedIn = Boolean(token && currentUser);
+
+        authPanel.style.display = loggedIn ? "none" : "block";
+        userPanel.style.display = loggedIn ? "flex" : "none";
+        jobFormPanel.style.display = loggedIn ? "block" : "none";
+
+        if (loggedIn) {
+            document.getElementById("welcomeUser").textContent =
+                "Salam, " + currentUser.username;
+        }
+    }
+
+    function authHeaders() {
+        return {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        };
+    }
+
+    async function checkLogin() {
+        if (!token) {
+            updateAuthUI();
+            return;
+        }
+
+        try {
+            const response = await fetch(API + "/me", {
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Sessiya bitib");
+            }
+
+            currentUser = await response.json();
+        } catch (error) {
+            token = null;
+            currentUser = null;
+            localStorage.removeItem("jobfinder_token");
+        }
+
+        updateAuthUI();
+    }
+
+    // Qeydiyyat
+    document.getElementById("registerForm")
+        .addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const data = {
+                username: document.getElementById("registerUsername").value.trim(),
+                email: document.getElementById("registerEmail").value.trim(),
+                password: document.getElementById("registerPassword").value
+            };
+
+            try {
+                const response = await fetch(API + "/register", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || "Qeydiyyat alınmadı");
+                }
+
+                showMessage(
+                    authMessage,
+                    "Qeydiyyat uğurla tamamlandı! İndi daxil ola bilərsən.",
+                    true
+                );
+
+                document.getElementById("loginEmail").value = data.email;
+                document.getElementById("loginPassword").value = "";
+
+                document.getElementById("registerForm").reset();
+
+            } catch (error) {
+                showMessage(authMessage, error.message);
+            }
+        });
+
+    // Giriş
+    document.getElementById("loginForm")
+        .addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const data = {
+                email: document.getElementById("loginEmail").value.trim(),
+                password: document.getElementById("loginPassword").value
+            };
+
+            try {
+                const response = await fetch(API + "/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || "Giriş mümkün olmadı");
+                }
+
+                token = result.token;
+                currentUser = result.user;
+
+                localStorage.setItem("jobfinder_token", token);
+
+                updateAuthUI();
+                showMessage(authMessage, "Uğurla daxil oldun!", true);
+
+                document.getElementById("loginForm").reset();
+
+            } catch (error) {
+                showMessage(authMessage, error.message);
+            }
+        });
+
+    // Çıxış
+    document.getElementById("logoutButton")
+        .addEventListener("click", function() {
+            token = null;
+            currentUser = null;
+
+            localStorage.removeItem("jobfinder_token");
+
+            cancelEdit();
+            updateAuthUI();
+            showMessage(authMessage, "Hesabdan çıxış edildi.", true);
+        });
+
+    // Vakansiyaları yüklə
+    async function loadJobs() {
+        try {
+            const response = await fetch(API + "/jobs");
+
+            if (!response.ok) {
+                throw new Error("Vakansiyaları yükləmək mümkün olmadı");
+            }
+
+            jobs = await response.json();
+            displayJobs();
+
+        } catch (error) {
+            document.getElementById("jobs").innerHTML =
+                '<p class="empty">Serverlə əlaqə yaratmaq mümkün olmadı.</p>';
+        }
+    }
+
+    // Vakansiyaları göstər
+    function displayJobs() {
+        const container = document.getElementById("jobs");
+
+        const search = document.getElementById("searchInput")
+            .value.toLowerCase();
+
+        const selectedType = document.getElementById("typeFilter").value;
+
+        const filteredJobs = jobs.filter(job => {
+            const matchesSearch =
+                String(job.title || "").toLowerCase().includes(search) ||
+                String(job.company || "").toLowerCase().includes(search) ||
+                String(job.location || "").toLowerCase().includes(search);
+
+            const matchesType =
+                !selectedType || job.type === selectedType;
+
+            return matchesSearch && matchesType;
+        });
+
+        if (filteredJobs.length === 0) {
+            container.innerHTML =
+                '<p class="empty">Heç bir vakansiya tapılmadı.</p>';
+            return;
+        }
+
+        container.innerHTML = filteredJobs.map(job => `
+            <div class="job">
+                <h3>${escapeHTML(job.title)}</h3>
+
+                <p><strong>Şirkət:</strong> ${escapeHTML(job.company)}</p>
+                <p><strong>Ünvan:</strong> ${escapeHTML(job.location)}</p>
+                <p><strong>Maaş:</strong> ${escapeHTML(job.salary)}</p>
+                <p><strong>İş növü:</strong> ${escapeHTML(job.type)}</p>
+
+                ${token ? `
+                    <button class="edit" onclick="editJob(${Number(job.id)})">
+                        Redaktə et
+                    </button>
+
+                    <button class="delete" onclick="deleteJob(${Number(job.id)})">
+                        Sil
+                    </button>
+                ` : ""}
+            </div>
+        `).join("");
+    }
+
+    // Vakansiya əlavə et və ya redaktə et
+    document.getElementById("jobForm")
+        .addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            if (!token) {
+                showMessage(message, "Əvvəlcə hesaba daxil olmalısan.");
+                return;
+            }
+
+            const data = {
+                title: document.getElementById("title").value.trim(),
+                company: document.getElementById("company").value.trim(),
+                location: document.getElementById("location").value.trim(),
+                salary: document.getElementById("salary").value.trim(),
+                type: document.getElementById("type").value
+            };
+
+            const url = editingId
+                ? API + "/jobs/" + editingId
+                : API + "/jobs";
+
+            const method = editingId ? "PUT" : "POST";
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: authHeaders(),
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 403) {
+                        logoutAfterExpiry();
+                    }
+
+                    throw new Error(result.message || "Əməliyyat alınmadı");
+                }
+
+                showMessage(
+                    message,
+                    editingId
+                        ? "Vakansiya yeniləndi!"
+                        : "Vakansiya əlavə edildi!",
+                    true
+                );
+
+                cancelEdit();
+                await loadJobs();
+
+            } catch (error) {
+                showMessage(message, error.message);
+            }
+        });
+
+    // Redaktə
+    function editJob(id) {
+        if (!token) return;
+
+        const job = jobs.find(item => Number(item.id) === Number(id));
+
+        if (!job) return;
+
+        editingId = id;
+
+        document.getElementById("title").value = job.title || "";
+        document.getElementById("company").value = job.company || "";
+        document.getElementById("location").value = job.location || "";
+        document.getElementById("salary").value = job.salary || "";
+        document.getElementById("type").value = job.type || "";
+
+        document.getElementById("formTitle").textContent =
+            "Vakansiyanı redaktə et";
+
+        document.getElementById("saveButton").textContent =
+            "Dəyişiklikləri yadda saxla";
+
+        document.getElementById("cancelButton").style.display =
+            "inline-block";
+
+        jobFormPanel.scrollIntoView({ behavior: "smooth" });
+    }
+
+    // Silmə
+    async function deleteJob(id) {
+        if (!token) return;
+
+        if (!confirm("Bu vakansiyanı silmək istəyirsən?")) {
+            return;
+        }
+
+        try {
+            const response = await fetch(API + "/jobs/" + id, {
+                method: "DELETE",
+                headers: authHeaders()
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                if (response.status === 401 || response.status === 403) {
+                    logoutAfterExpiry();
+                }
+
+                throw new Error(result.message || "Vakansiyanı silmək olmadı");
+            }
+
+            showMessage(message, "Vakansiya silindi!", true);
+            await loadJobs();
+
+        } catch (error) {
+            showMessage(message, error.message);
+        }
+    }
+
+    function cancelEdit() {
+        editingId = null;
+
+        document.getElementById("jobForm").reset();
+
+        document.getElementById("formTitle").textContent =
+            "Yeni vakansiya əlavə et";
+
+        document.getElementById("saveButton").textContent =
+            "Vakansiyanı əlavə et";
+
+        document.getElementById("cancelButton").style.display =
+            "none";
+    }
+
+    function logoutAfterExpiry() {
+        token = null;
+        currentUser = null;
+
+        localStorage.removeItem("jobfinder_token");
+
+        cancelEdit();
+        updateAuthUI();
+    }
+
+    document.getElementById("cancelButton")
+        .addEventListener("click", cancelEdit);
+
+    document.getElementById("searchInput")
+        .addEventListener("input", displayJobs);
+
+    document.getElementById("typeFilter")
+        .addEventListener("change", displayJobs);
+
+    // Səhifə açılanda
+    async function initialize() {
+        await checkLogin();
+        await loadJobs();
+    }
+
+    initialize();
+</script>
+
+</body>
+</html>
+EOF
